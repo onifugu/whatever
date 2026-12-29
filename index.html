@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080c1c">
+  <title>Meteor Parkour</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="world" width="480" height="270" aria-label="Meteor Parkour game world"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+    <header class="topbar"><div class="brand"><span class="mark">◈</span> ORBITAL <span class="brand-light"> / FIELD OPERATIONS</span></div><div class="signal"><i></i> SIGNAL ONLINE</div></header>
+    <section id="hud" hidden aria-label="Gameplay status">
+      <div class="hud-left"><span class="eyebrow">EXPEDITION</span><strong id="hud-level"></strong></div>
+      <div class="hud-center"><div class="track"><div id="progress"></div></div><span id="hud-check">START</span></div>
+      <div class="hud-right"><span id="timer">00:00.0</span><button id="pause-button" aria-label="Pause game">Ⅱ</button></div>
+    </section>
+    <section id="panel" class="panel" aria-live="polite"></section>
+    <div id="toast" role="status"></div>
+    <footer id="footer"><span>MP / 01 &nbsp; · &nbsp; DEEP SPACE PROGRAM</span><span>KEYBOARD REQUIRED</span></footer>
+  </main>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
