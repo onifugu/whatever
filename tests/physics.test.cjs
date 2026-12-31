@@ -62,32 +62,69 @@ assert.ok(jumpHeight(true)>jumpHeight(false)+15,'variable jump height');
   r.step(dt,input(),[p],dt*2,()=>false);
   assert.equal(r.ground,-1,'inactive platform cannot support runner');
 }
-// Traverse each authored course using only the same inputs available to a player.
+{
+  const p={x:30,y:200,w:60,kind:'moving',range:10,rate:2,rise:6,phase:0};
+  const r=new Runner();r.reset(55,M.platformY(p,0));
+  r.step(dt,input(),[p],0,()=>true);
+  r.step(dt,input(),[p],dt,()=>true);
+  assert.equal(r.ground,0,'vertical platform retains rider');
+  assert.ok(Math.abs(r.y-M.platformY(p,dt))<.001,'vertical platform carries rider');
+}
+// Traverse each course using only player inputs, including timed hazard avoidance.
+const {plan}=require('./pilot.cjs');
 for (const level of M.levels) {
   const platforms=level.platforms, r=new Runner();
   r.reset(43,platforms[0].y);
-  let time=0, target=1, lastGround=0, lastJump=-10;
+  let time=0, inputs=[];
   const fade=new Map();
-  const active=i=>!fade.has(i)||time-fade.get(i)<.85||time-fade.get(i)>3.4;
+  const active=(i,t=time)=>!fade.has(i)||t-fade.get(i)<(platforms[i].fadeDelay||.85)||t-fade.get(i)>3.4;
   for(let tick=0;tick<120*90;tick++) {
-    time+=dt;
-    if(r.ground>=0) {
-      lastGround=r.ground;
-      if(platforms[lastGround].kind==='fade'&&!fade.has(lastGround)) fade.set(lastGround,time);
-      target=Math.min(platforms.length-1,lastGround+1);
+    if(r.ground>=0 && !inputs.length && r.ground!==platforms.length-1) {
+      inputs=plan(M,level,r,time,active);
+      assert.ok(inputs,level.name+' no safe jump from '+r.ground+' x='+r.x.toFixed(1)+' y='+r.y+' vx='+r.vx.toFixed(1)+' at '+time.toFixed(2));
     }
-    const p=platforms[lastGround], next=platforms[target];
-    const px=M.platformX(p,time), nx=M.platformX(next,time);
-    const jump=r.ground>=0&&target!==lastGround&&r.x>px+p.w-15&&time-lastJump>.2;
-    if(jump) lastJump=time;
-    const aim=nx+next.w*.52;
-    const right=r.x<aim-3;
-    const left=r.x>aim+3;
-    r.step(dt,input({right,left,pressed:jump,held:time-lastJump<.65}),platforms,time,active);
-    assert.ok(r.y<320,level.name+' fell near platform '+lastGround+' at x '+r.x.toFixed(1));
-    if(r.ground===platforms.length-1&&r.x>platforms.at(-1).x+platforms.at(-1).w*.48) break;
+    time+=dt;
+    const goal=platforms.at(-1);
+    r.step(dt,inputs.shift()||(r.ground===platforms.length-1?input({right:true}):input()),platforms,time,i=>active(i,time));
+    if(r.ground>=0&&platforms[r.ground].kind==='fade'&&!fade.has(r.ground)) fade.set(r.ground,time);
+    assert.ok(!level.hazards.some(h=>M.hitHazard(r,h,time,C)),
+      level.name+' hit a hazard at '+r.x.toFixed(1)+' time '+time.toFixed(2));
+    assert.ok(r.y<320,level.name+' fell at x '+r.x.toFixed(1));
+    if(r.ground===platforms.length-1&&r.x>goal.x+goal.w*.48) break;
     if(tick===120*90-1) assert.fail(level.name+' did not reach goal');
   }
   console.log('PASS course:',level.name);
+}
+{
+  const h={center:50,spread:0,seed:1,period:5,phase:0,platforms:[]};
+  const speed=(M.hazardPosition(h,1).y+35)/.25, t=.75+(190+35)/speed;
+  assert.ok(M.hazardPosition(h,.2).warning,'advance warning');
+  assert.ok(!M.hitHazard({x:50,y:200},h,.2,C),'warning is harmless');
+  assert.ok(M.hitHazard({x:50,y:200},h,t,C),'falling hazard overlap');
+  assert.ok(!M.hitHazard({x:75,y:200},h,t,C),'hazard clearance');
+}
+// Verify each optional upper ledge can be reached from the preceding route rock.
+for(const level of M.levels) for(let i=0;i<level.platforms.length;i++) {
+  const ps=level.platforms, ledge=ps[i];
+  if(ledge.route) continue;
+  const from=ps.reduce((best,p,j)=>p.route&&p.x<ledge.x&&p.x>ps[best].x?j:best,0);
+  let reached=false;
+  for(let start=0;start<5&&!reached;start+=.25) for(const margin of [5,12,20,30,40,50]) {
+    const r=new Runner(), p=ps[from];
+    r.reset(M.platformX(p,start)+p.w*.15,M.platformY(p,start));
+    r.ground=from;r.coyote=C.coyote;
+    let jumped=false;
+    for(let n=1;n<180;n++) {
+      const t=start+n*dt, aim=M.platformX(ledge,t)+ledge.w/2;
+      const launch=!jumped&&r.x>M.platformX(p,t)+p.w-margin;
+      if(launch) jumped=true;
+      r.step(dt,input({right:r.x<aim-2,left:r.x>aim+2,pressed:launch,held:jumped}),ps,t,()=>true);
+      if(level.hazards.some(h=>M.hitHazard(r,h,t,C))) break;
+      if(jumped&&r.ground===i){reached=true;break;}
+      if(r.y>280||(jumped&&r.ground>=0)) break;
+    }
+    if(reached) break;
+  }
+  assert.ok(reached,level.name+' optional ledge '+i+' is unreachable');
 }
 console.log('PASS physics, collision, buffering, coyote time and moving platforms');

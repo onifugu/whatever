@@ -1,10 +1,10 @@
 # princetons coding adventure
 
-## Meteor Parkour
+# Meteor Parkour
 
-A self-contained, keyboard-controlled 2D space platformer. Open **index.html** in a modern desktop browser to play. No installation or internet connection is required. Audio starts after the first interaction.
+A keyboard-controlled 2D space platformer with eight increasingly demanding sectors. Open **index.html** in a modern desktop browser to play. No installation or internet connection is required. Audio starts after the first interaction.
 
-### Controls
+## Controls
 
 | Key | Action |
 | --- | --- |
@@ -14,26 +14,35 @@ A self-contained, keyboard-controlled 2D space platformer. Open **index.html** i
 | Esc | Pause / resume |
 | R | Restart the current sector |
 
-Green beacons save a respawn point. Blue platforms move and purple platforms disappear briefly after landing. Reach the center of the alien vessel’s platform to complete a sector. Completing sectors unlocks the next one in the sector chart. Unlocks and audio preferences are saved in browser storage when available.
+Green beacons save expedition progress. Blue platforms move, including vertically in later sectors. Purple platforms crumble after landing. Avoid the falling orange meteors. Orange impact markers warn where a meteor will land. Death briefly flashes the screen red. Optional upper ledges offer alternate routes through selected gaps.
 
-### Project structure
+Reach the center of the alien vessel's platform to begin docking. Completing an expedition unlocks the next sector. Landing and death impacts shake the scene, and settings can disable the shake and docking motion.
 
-- index.html and styles.css provide the responsive interface.
-- js/levels.js defines the three courses.
-- js/physics.js implements fixed-step movement and swept platform landing.
-- js/render.js draws the procedural pixel art, scenery and characters.
-- js/audio.js synthesizes original ambient music and effects with Web Audio.
-- js/game.js coordinates input, menus, checkpoints and progression.
+## Time trials
+
+Choose **Time Trials** from the main menu to race any sector. The clock starts on the first movement or jump and stops at the docking trigger. Pausing freezes the clock. Falls and hazard hits restart the attempt from the beginning. A completed personal best saves a ghost that appears on later attempts. Meteor showers use repeatable random patterns on each attempt. Ghost visibility can be toggled in settings.
+
+Records, unlocks and settings are saved in browser storage when available. Trial records are stored locally on the device.
+
+## Project structure
+
+- `index.html` and `styles.css` provide the responsive interface.
+- `js/levels.js` defines courses, moving platforms and hazards.
+- `js/physics.js` implements fixed-step movement and swept platform landing.
+- `js/render.js` draws pixel art, hazards, ghosts and docking effects.
+- `js/audio.js` synthesizes original ambient music and effects with Web Audio.
+- `js/trials.js` manages personal bests and ghost recordings.
+- `js/game.js` coordinates input, menus, checkpoints and progression.
 
 Platforms are one-way surfaces. The astronaut can jump through them from below and land on their tops.
 
-### Tests
+## Tests
 
-With Node.js installed, run from the repository root.
+With Node.js installed, run these commands from the project directory.
 
 ```sh
 node tests/physics.test.cjs
 node tests/game.test.cjs
 ```
 
-The tests cover movement, jump height, buffering, coyote time, collisions, moving platforms, course reachability, rendering smoke checks and game state transitions through all three sectors. Integration tests use a simulated DOM and do not replace a visual browser playtest.
+The tests cover movement, collisions, hazard-aware course reachability, optional ledges, game state transitions, trial resets and ghost playback. Integration tests use a simulated DOM.

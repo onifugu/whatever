@@ -6,7 +6,7 @@ window.Meteor = window.Meteor || {};
     constructor() { this.reset(0, 200); }
     reset(x, y) {
       this.x = x; this.y = y; this.vx = 0; this.vy = 0;
-      this.ground = -1; this.coyote = 0; this.buffer = 0; this.facing = 1; this.landing = 0;
+      this.ground = -1; this.coyote = 0; this.buffer = 0; this.facing = 1; this.landing = 0; this.impact = 0;
     }
     step(dt, input, platforms, time, active) {
       const events = [];
@@ -17,6 +17,7 @@ window.Meteor = window.Meteor || {};
       if (oldGround >= 0 && active(oldGround)) {
         const plat = platforms[oldGround];
         this.x += Meteor.platformX(plat, time) - Meteor.platformX(plat, time - dt);
+        this.y += Meteor.platformY(plat, time) - Meteor.platformY(plat, time - dt);
         this.coyote = C.coyote;
       } else {
         this.ground = -1;
@@ -40,13 +41,14 @@ window.Meteor = window.Meteor || {};
         let best = -1, bestY = Infinity;
         for (let i = 0; i < platforms.length; i++) {
           if (!active(i)) continue;
-          const p = platforms[i], x = Meteor.platformX(p, time);
+          const p = platforms[i], x = Meteor.platformX(p, time), y = Meteor.platformY(p,time);
           if (this.x + C.width / 2 > x + 2 && this.x - C.width / 2 < x + p.w - 2 &&
-              previousY <= p.y + .5 && this.y >= p.y && p.y < bestY) {
-            best = i; bestY = p.y;
+              previousY <= Meteor.platformY(p,time-dt) + .5 && this.y >= y && y < bestY) {
+            best = i; bestY = y;
           }
         }
         if (best >= 0) {
+          this.impact = Math.max(0,this.vy);
           this.y = bestY; this.vy = 0; this.ground = best; this.coyote = C.coyote;
           if (oldGround !== best) { this.landing = .13; events.push('land'); }
         }

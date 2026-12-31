@@ -77,7 +77,7 @@ window.Meteor = window.Meteor || {};
     }
     return c;
   }
-  function ship(g, x, y, t, scale = 1) {
+  function ship(g, x, y, t, scale = 1, dock = 0) {
     g.save(); g.translate(Math.round(x),Math.round(y)); g.scale(scale,scale);
     const pulse = Math.round(Math.sin(t*5)*2);
     // Engine exhaust and suspended landing struts.
@@ -95,7 +95,65 @@ window.Meteor = window.Meteor || {};
     for(let k=-18;k<=18;k+=6) { g.fillStyle=k%12===0?'#8dffcf':'#35cbd6'; g.fillRect(k,9,3,2); }
     g.fillStyle='#0a1828'; g.fillRect(-5,12,10,6); g.fillStyle='#63eac3'; g.fillRect(-3,13,6,1);
     g.fillStyle='#70f5ca'; g.fillRect(-42,13,9,2); g.fillRect(33,13,9,2);
+    // Hull plating, engine cores and the segmented docking hatch.
+    g.fillStyle='#263b55';
+    for(let k=-34;k<=28;k+=9) {g.fillRect(k,-2,6,1);g.fillRect(k+1,1,4,1);}
+    for(const side of [-1,1]) {
+      const ex=side*35;
+      oval(g,ex,12,7,4,'#101e32'); oval(g,ex,12,4,2,'#52ead1');
+      g.fillStyle='#c1fff0';g.fillRect(ex-2,11,4,1);
+    }
+    const opening=Math.round(Math.min(1,dock*4)*4);
+    g.fillStyle='#061324';g.fillRect(-6,11,12,7);
+    g.fillStyle='#54718b';g.fillRect(-5,12,Math.max(0,5-opening),5);
+    g.fillRect(opening,12,Math.max(0,5-opening),5);
+    g.fillStyle='#8bffcf';g.fillRect(-7,10,14,1);
+    if(dock>0) {
+      g.fillStyle='#a1ffe5';g.fillRect(-2,13,4,3);
+      for(let k=0;k<5;k++){
+        g.fillStyle=(k+Math.floor(t*8))%3?'#42d7c4':'#d0ffcf';
+        g.fillRect(-23+k*10,7,3,1);
+      }
+    }
     g.restore();
+  }
+  function molten(g,h,t,pos) {
+    const {x,y,r}=pos;
+    // A bright, tapered tail makes the direction of travel clear.
+    poly(g,[[x-r*.7,y-r*.2],[x+r*.7,y-r*.2],[x+1,y-r*5]],'#ff713c55');
+    poly(g,[[x-r*.4,y-r*.2],[x+r*.4,y-r*.2],[x,y-r*3.5]],'#ffb85d99');
+    g.save();g.translate(Math.round(x),Math.round(y));
+    oval(g,0,0,r+4,r+4,'#ff572c22');oval(g,0,0,r+2,r+2,'#ff784b44');
+    g.rotate(t*1.8+h.phase);
+    const pts=[];
+    for(let i=0;i<9;i++){
+      const a=i*Math.PI*2/9, d=r*(i%3===0?1.15:.92);
+      pts.push([Math.cos(a)*d,Math.sin(a)*d]);
+    }
+    poly(g,pts,'#6d3035');g.save();g.clip();
+    oval(g,-2,-2,r*.8,r*.75,'#ad4b38');
+    poly(g,[[-r,-2],[-1,-1],[1,-r],[2,-2],[0,1],[r,3],[0,3],[-2,1]],'#ff9a45');
+    g.fillStyle='#ffe29a';g.fillRect(-2,-2,3,2);
+    g.fillStyle='#f36535';g.fillRect(2,1,2,2);g.restore();
+    g.restore();
+  }
+  function meteorWarning(g,pos) {
+    const {x,floor,r,impact,impactProgress,warningProgress}=pos;
+    if(impact) {
+      const f=impactProgress;
+      oval(g,x,floor-1,r+3+f*12,2+f*2,'#ff9b4b'+(f<.5?'aa':'55'));
+      for(let i=0;i<5;i++) {
+        const dx=(i-2)*f*13, dy=-Math.sin(f*Math.PI)*(4+(i%2)*5);
+        g.fillStyle='#ffbe72';g.fillRect(Math.round(x+dx),Math.round(floor+dy),2,2);
+      }
+    } else {
+      // The impact marker appears before the meteor enters the scene.
+      const a=.35+.35*warningProgress;
+      g.globalAlpha=a;g.strokeStyle='#ff814b';g.lineWidth=1;
+      g.beginPath();g.ellipse(x,floor-1,r+3,2,0,0,Math.PI*2);g.stroke();
+      g.fillStyle='#ff9b60';g.fillRect(Math.round(x-1),Math.round(floor-9),2,4);
+      g.globalAlpha=1;
+    }
   }
   function astronaut(g, x, y, facing, state, t, landing) {
     g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(facing,1);
@@ -148,35 +206,31 @@ window.Meteor = window.Meteor || {};
         g.fillStyle='#a9dcff'; g.fillRect(Math.round(x),Math.round(y),3,2);
         g.fillStyle='#75baff77'; g.fillRect(Math.round(x+3),Math.round(y-1),15,1);
       }
-      // Slow drifting background debris.
-      const r=rng(93);
-      for(let i=0;i<14;i++) {
-        const x=((r()*620-cam.x*.38-t*(.4+r())+1240)%620)-60, y=35+r()*220;
-        const s=2+r()*5;
-        g.save(); g.translate(Math.round(x),Math.round(y)); g.rotate(t*(.10+i*.012)+i);
-        poly(g,[[-s,0],[-1,-s*.6],[s,-1],[s*.6,s*.5],[-s*.4,s*.7]],'#414365');
-        g.fillStyle='#67658a'; g.fillRect(-1,Math.round(-s*.5),3,1); g.restore();
-      }
       if(home) {
         const shade=g.createLinearGradient(0,0,300,0);
         shade.addColorStop(0,'#070b1bea'); shade.addColorStop(.65,'#080d2090'); shade.addColorStop(1,'#080d2000');
         g.fillStyle=shade; g.fillRect(0,0,300,270);
       }
     }
-    rock(p, x, i) {
+    rock(p, x, i, y=p.y) {
       const key = [p.w,p.h,p.kind,i].join(':');
       if (!this.rocks.has(key)) this.rocks.set(key,rockSprite(p.w,p.h,p.kind,119+i*873));
-      this.g.drawImage(this.rocks.get(key),Math.round(x)-2,Math.round(p.y)-2);
+      this.g.drawImage(this.rocks.get(key),Math.round(x)-2,Math.round(y)-2);
     }
     draw(scene) {
-      const { cam, t, platforms, player, active, particles, home, checkpoint, won, respawn }=scene;
+      const { cam, t, platforms, player, active, particles, home, checkpoint, won, respawn,
+        hazards=[],shake=0,dock=0,ghost,motion=true,fadeProgress=()=>0 }=scene;
       const g=this.g; this.background(cam,t,home);
-      g.save(); g.translate(-Math.round(cam.x),-Math.round(cam.y));
+      g.save();
+      if(shake>0 && motion) g.translate(Math.round(Math.sin(t*173)*shake),Math.round(Math.cos(t*137)*shake*.7));
+      g.translate(-Math.round(cam.x),-Math.round(cam.y));
       for(let i=0;i<platforms.length;i++) {
-        const p=platforms[i], x=Meteor.platformX(p,t);
+        const p=platforms[i], x=Meteor.platformX(p,t), y=Meteor.platformY(p,t);
         if(x+p.w<cam.x-20 || x>cam.x+500) continue;
-        if(!active(i)) { g.fillStyle='#bb8bff35'; g.fillRect(Math.round(x),p.y, p.w,1); continue; }
-        this.rock(p,x,i);
+        if(!active(i)) { g.fillStyle='#bb8bff35'; g.fillRect(Math.round(x),Math.round(y), p.w,1); continue; }
+        const fade=fadeProgress(i);
+        if(fade>.6) g.globalAlpha=.65+.35*Math.abs(Math.sin(t*35));
+        this.rock(p,x,i,y);g.globalAlpha=1;
         if(p.kind==='checkpoint') {
           const bx=x+p.w*.5;
           g.fillStyle='#526981'; g.fillRect(Math.round(bx-2),p.y-12,4,12);
@@ -184,10 +238,29 @@ window.Meteor = window.Meteor || {};
           g.fillStyle='#d4fff2'; g.fillRect(Math.round(bx-1),p.y-15,2,2);
         }
         if(p.kind==='goal') {
-          const sx=x+p.w*.5, sy=p.y-24+Math.round(Math.sin(t*2)*2);
-          ship(g,sx,sy,t, home ? 1.24 : .88);
-          if(won) { g.fillStyle='#65ffbc44'; g.fillRect(Math.round(sx-5),Math.round(sy+14),10,Math.max(0,p.y-sy-14)); }
+          const sx=x+p.w*.5, sy=p.y-24+(motion?Math.round(Math.sin(t*2)*2):0);
+          ship(g,sx,sy,t, home ? 1.24 : .88,dock);
+          if(won) {
+            const beam=Math.min(1,dock*4), by=sy+15;
+            poly(g,[[sx-4,by],[sx+4,by],[sx+13*beam,p.y],[sx-13*beam,p.y]],'#63ffbc38');
+            g.fillStyle='#9affdb88';g.fillRect(Math.round(sx-2),Math.round(by),4,Math.max(0,p.y-by));
+            if(motion) for(let k=0;k<4;k++) {
+              const yy=p.y-((t*27+k*7)%Math.max(1,p.y-by));
+              g.fillStyle='#9dffde';g.fillRect(Math.round(sx-6+k*4),Math.round(yy),1,2);
+            }
+          }
         }
+      }
+      for(const h of hazards) {
+        const pos=Meteor.hazardPosition(h,t);
+        if(pos.x<cam.x-20 || pos.x>cam.x+500) continue;
+        if(pos.warning||pos.falling||pos.impact) meteorWarning(g,pos);
+        if(pos.falling) molten(g,h,t,pos);
+      }
+      if(ghost && !won) {
+        g.globalAlpha=.38;
+        astronaut(g,ghost.x,ghost.y,ghost.facing,ghost.ground>=0?'run':'jump',t,0);
+        g.globalAlpha=1;
       }
       for(const p of particles) {
         g.globalAlpha=Math.max(0,p.life/p.max); g.fillStyle=p.color;
@@ -202,7 +275,13 @@ window.Meteor = window.Meteor || {};
           g.globalAlpha=1;
         }
         const state=player.ground>=0 ? (Math.abs(player.vx)>12?'run':'idle') : player.vy<0?'jump':'fall';
-        astronaut(g,player.x,player.y,player.facing,state,t,player.landing||0);
+        if(won && motion) {
+          const goal=platforms.at(-1), f=Math.max(0,Math.min(1,(dock-.18)/.68));
+          g.globalAlpha=1-f*.88;
+          astronaut(g,player.x+(goal.x+goal.w*.5-player.x)*f,player.y-19*f,
+            player.facing,'jump',t,0);
+          g.globalAlpha=1;
+        } else astronaut(g,player.x,player.y,player.facing,state,t,player.landing||0);
       }
       g.restore();
     }
