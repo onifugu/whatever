@@ -8,6 +8,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #8af5ff; outline-
 #world, #vignette { position: absolute; inset: 0; width: 100%; height: 100%; }
 #world { image-rendering: pixelated; }
 #vignette { pointer-events: none; background: radial-gradient(ellipse at 68% 44%, transparent 35%, #05081780 100%); }
+#death-flash { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: #ff2438; box-shadow: inset 0 0 12vw 3vw #a90018; }
 .topbar, footer, #hud, .panel, #toast { position: absolute; }
 .topbar, footer { left: 4%; right: 4%; display: flex; align-items: center; justify-content: space-between; font: 600 clamp(9px, 1vw, 13px) ui-monospace, Consolas, monospace; letter-spacing: .13em; color: #9caec8; pointer-events: none; }
 .topbar { top: 4%; }
@@ -18,7 +19,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #8af5ff; outline-
 footer { bottom: 3%; color: #8193ae; }
 .panel { z-index: 2; }
 .panel.home { left: 7%; top: 50%; transform: translateY(-48%); width: min(43%, 550px); }
-.panel.dialog { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 460px); padding: clamp(20px, 3vw, 38px); background: #0b1329f2; border: 1px solid #395577; box-shadow: 0 20px 80px #020611b0, inset 0 1px #8cc7ff25; }
+.panel.dialog { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 460px); max-height: 86%; overflow: auto; padding: clamp(20px, 3vw, 38px); background: #0b1329f2; border: 1px solid #395577; box-shadow: 0 20px 80px #020611b0, inset 0 1px #8cc7ff25; }
 .eyebrow, .kicker, .small, .key, .panel button, #hud, #toast { font-family: ui-monospace, Consolas, monospace; }
 .kicker, .eyebrow { color: #7de8f6; font-size: 11px; font-weight: 700; letter-spacing: .18em; }
 .kicker { display: flex; align-items: center; gap: 10px; }
@@ -34,6 +35,8 @@ p { color: #b8c8df; line-height: 1.55; margin: 8px 0 20px; }
 .panel button.primary { color: #051323; background: #82e9f8; border-color: #a6f4ff; }
 .panel button.primary:hover { background: #b4f5ff; }
 .panel button:disabled { opacity: .45; cursor: not-allowed; }
+.record { float: right; color: #86e8fa; font-size: 11px; letter-spacing: 0; }
+#hud-best { color: #8adfea; font-size: 11px; white-space: nowrap; }
 .home .actions { max-width: 310px; grid-template-columns: 1fr 1fr; }
 .home .primary { grid-column: 1 / -1; }
 .small { color: #97abc6; font-size: 11px; letter-spacing: .06em; }
